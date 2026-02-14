@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlexStaff - Module Gestion de Paie</title>
+    <style>
+        :root {
+            /* --- Nouvelle Palette Bleue --- */
+            --primary: #004080;    /* Bleu Marine Foncé */
+            --secondary: #3399ff;  /* Bleu Vif */
+            --accent: #f1c40f;     /* Jaune (gardé pour le contraste) */
+            --dark: #1e1e1e;
+            --light: #f4f6f9;
+            --white: #ffffff;
+            --gray: #6c757d;
+            --danger: #dc3545;
+            --sidebar-width: 250px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: var(--light); color: #333; display: flex; height: 100vh; overflow: hidden; }
+
+        /* --- Sidebar --- */
+        aside {
+            width: var(--sidebar-width);
+            background-color: var(--primary);
+            color: var(--white);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .brand {
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand span { color: var(--secondary); }
+
+        nav ul { list-style: none; margin-top: 20px; }
+        nav li { padding: 0; }
+        nav a {
+            display: block;
+            padding: 15px 20px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: 0.3s;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+        nav a:hover, nav a.active {
+            background-color: rgba(255,255,255,0.1);
+            color: var(--white);
+            border-left-color: var(--secondary);
+        }
+
+        /* --- Main Content --- */
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: var(--white);
+            padding: 15px 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h2 { color: var(--primary); }
+
+        .content-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        /* --- Cards & Tables --- */
+        .card {
+            background: var(--white);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--white);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--secondary);
+        }
+
+        .stat-card h3 { font-size: 0.9rem; color: var(--gray); margin-bottom: 5px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: bold; color: var(--dark); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #f8f9fa; color: var(--gray); font-weight: 600; font-size: 0.9rem; }
+        tr:hover { background-color: #f1f1f1; }
+
+        /* --- Buttons & Forms --- */
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-primary { background: var(--secondary); color: var(--white); font-weight: bold; } /* Blanc sur fond bleu vif */
+        .btn-primary:hover { background: #0073e6; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { border: 1px solid var(--gray); background: transparent; color: var(--gray); }
+        .btn-sm { padding: 4px 8px; font-size: 0.8rem; }
+
+        input, select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        /* --- Modal --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: var(--white);
+            width: 500px;
+            max-width: 90%;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .modal-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+        .close-modal { background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+
+        /* --- Payslip Specifics --- */
+        .payslip-preview {
+            border: 1px solid #ddd;
+            padding: 30px;
+            background: #fff;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        .payslip-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        .payslip-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .payslip-row.total { font-weight: bold; border-top: 1px solid #ccc; padding-top: 10px; margin-top: 10px; font-size: 1.1rem; }
+        .payslip-footer { margin-top: 30px; text-align: center; font-size: 0.8rem; color: #777; }
+
+        /* --- Utilities --- */
+        .hidden { display: none !important; }
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--primary); color: white; /* Fond bleu pour le toast */
+            padding: 12px 24px; border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(100px); opacity: 0;
+            transition: 0.3s;
+            z-index: 2000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* Print Styles */
+        @media print {
+            aside, header, .no-print { display: none; }
+            main { margin: 0; padding: 0; height: auto; overflow: visible; }
+            .content-area { margin: 0; padding: 0; overflow: visible; }
+            .card { box-shadow: none; border: none; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside>
+        <div class="brand">
+            <span>👨‍💻</span> AlexStaff
+        </div>
+        <nav>
+            <ul>
+                <li><a onclick="router('dashboard')" id="nav-dashboard" class="active">Tableau de bord</a></li>
+                <li><a onclick="router('employees')" id="nav-employees">Liste des Salariés</a></li>
+                <li><a onclick="router('bonuses')" id="nav-bonuses">Gestion des Primes</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+        <header>
+            <h2 id="page-title">Tableau de bord</h2>
+            <div class="user-info">
+                <span>Admin RH</span> | <span>Django/Python Env</span>
+            </div>
+        </header>
+
+        <div class="content-area">
+            
+            <!-- View: Dashboard -->
+            <section id="view-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h3>Total Salariés</h3>
+                        <div class="value" id="stat-total-emps">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Masse Salariale (Mensuel)</h3>
+                        <div class="value" id="stat-payroll">0 €</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Primes ce mois</h3>
+                        <div class="value" id="stat-bonuses">0 €</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Actions Rapides</h3>
+                    <p style="margin: 15px 0; color: #666;">Générez rapidement les bulletins ou ajoutez du personnel.</p>
+                    <button class="btn btn-primary" onclick="router('employees')">Voir les Salariés</button>
+                    <button class="btn btn-outline" onclick="openModal('addEmployee')">+ Nouvel Employé</button>
+                </div>
+            </section>
+
+            <!-- View: Employees -->
+            <section id="view-employees" class="hidden">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3>Liste des Salariés</h3>
+                        <button class="btn btn-primary" onclick="openModal('addEmployee')">+ Ajouter</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nom Complet</th>
+                                <th>Poste</th>
+                                <th>Salaire Base</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employee-table-body">
+                            <!-- JS Generated -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- View: Bonuses -->
+            <section id="view-bonuses" class="hidden">
+                <div class="card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3>Gestion des Primes</h3>
+                        <button class="btn btn-primary" onclick="openModal('addBonus')">+ Attribuer Prime</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employé</th>
+                                <th>Motif</th>
+                                <th>Montant</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bonus-table-body">
+                            <!-- JS Generated -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Modal: Add Employee -->
+    <div id="modal-addEmployee" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Ajouter un Salarié</h3>
+                <button class="close-modal" onclick="closeModal('addEmployee')">&times;</button>
+            </div>
+            <form id="form-add-employee">
+                <label>Nom complet</label>
+                <input type="text" id="emp-name" required placeholder="Ex: Jean Dupont">
+                
+                <label>Poste</label>
+                <input type="text" id="emp-role" required placeholder="Ex: Développeur Python">
+                
+                <label>Salaire de Base (€)</label>
+                <input type="number" id="emp-salary" required placeholder="Ex: 2500">
+
+                <div style="text-align: right; margin-top: 15px;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addEmployee')">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Add Bonus -->
+    <div id="modal-addBonus" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Attribuer une Prime</h3>
+                <button class="close-modal" onclick="closeModal('addBonus')">&times;</button>
+            </div>
+            <form id="form-add-bonus">
+                <label>Employé</label>
+                <select id="bonus-emp-select" required></select>
+                
+                <label>Motif</label>
+                <input type="text" id="bonus-reason" required placeholder="Ex: Prime de performance">
+                
+                <label>Montant (€)</label>
+                <input type="number" id="bonus-amount" required placeholder="Ex: 200">
+
+                <div style="text-align: right; margin-top: 15px;">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('addBonus')">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Attribuer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Payslip View -->
+    <div id="modal-payslip" class="modal-overlay">
+        <div class="modal" style="width: 800px;">
+            <div class="modal-header no-print">
+                <h3>Aperçu Bulletin de Paie</h3>
+                <button class="close-modal" onclick="closeModal('payslip')">&times;</button>
+            </div>
+            <div id="payslip-content" class="payslip-preview">
+                <!-- Dynamic Payslip Content -->
+            </div>
+            <div class="no-print" style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimer</button>
+                <button class="btn btn-outline" onclick="closeModal('payslip')">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Action effectuée avec succès</div>
+
+    <script>
+        // --- 1. Data Store (Simulating Database) ---
+        const store = {
+            employees: [
+                { id: 1, name: "Sophie Martin", role: "Chef de Projet", salary: 3500 },
+                { id: 2, name: "Lucas Dubois", role: "Développeur Django", salary: 2800 },
+                { id: 3, name: "Emma Bernard", role: "Designer UI/UX", salary: 2600 }
+            ],
+            bonuses: [
+                { id: 101, empId: 2, reason: "Prime sur objectif Q1", amount: 300, date: "2026-01-15" },
+                { id: 102, empId: 1, reason: "Responsabilité projet", amount: 500, date: "2026-01-20" }
+            ]
+        };
+
+        // --- 2. Core Logic ---
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderDashboard();
+            renderEmployees();
+            renderBonuses();
+        });
+
+        // Router
+        function router(viewName) {
+            ['dashboard', 'employees', 'bonuses'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('active');
+            });
+
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            document.getElementById(`nav-${viewName}`).classList.add('active');
+
+            const titles = {
+                'dashboard': 'Tableau de bord',
+                'employees': 'Gestion des Salariés',
+                'bonuses': 'Gestion des Primes'
+            };
+            document.getElementById('page-title').innerText = titles[viewName];
+        }
+
+        // Render Dashboard Stats
+        function renderDashboard() {
+            document.getElementById('stat-total-emps').innerText = store.employees.length;
+            
+            const totalBase = store.employees.reduce((acc, emp) => acc + Number(emp.salary), 0);
+            const totalBonuses = store.bonuses.reduce((acc, bonus) => acc + Number(bonus.amount), 0);
+            
+            document.getElementById('stat-payroll').innerText = totalBase.toLocaleString('fr-FR') + ' €';
+            document.getElementById('stat-bonuses').innerText = totalBonuses.toLocaleString('fr-FR') + ' €';
+        }
+
+        // Render Employee Table
+        function renderEmployees() {
+            const tbody = document.getElementById('employee-table-body');
+            tbody.innerHTML = '';
+
+            store.employees.forEach(emp => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>#${emp.id}</td>
+                    <td>${emp.name}</td>
+                    <td>${emp.role}</td>
+                    <td>${Number(emp.salary).toLocaleString('fr-FR')} €</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="generatePayslip(${emp.id})">📄 Bulletin</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteEmployee(${emp.id})">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Update select in Bonus Modal
+            const select = document.getElementById('bonus-emp-select');
+            select.innerHTML = '<option value="">Sélectionner un employé</option>';
+            store.employees.forEach(emp => {
+                const opt = document.createElement('option');
+                opt.value = emp.id;
+                opt.innerText = emp.name;
+                select.appendChild(opt);
+            });
+        }
+
+        // Render Bonus Table
+        function renderBonuses() {
+            const tbody = document.getElementById('bonus-table-body');
+            tbody.innerHTML = '';
+
+            store.bonuses.forEach(bonus => {
+                const emp = store.employees.find(e => e.id == bonus.empId);
+                const empName = emp ? emp.name : '<span style="color:red">Inconnu</span>';
+                
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${empName}</td>
+                    <td>${bonus.reason}</td>
+                    <td style="color: green; font-weight:bold;">+${Number(bonus.amount)} €</td>
+                    <td>${bonus.date}</td>
+                    <td>
+                        <button class="btn btn-sm btn-danger" onclick="deleteBonus(${bonus.id})">Annuler</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            renderDashboard(); // Update totals
+        }
+
+        // --- 4. Actions & Forms ---
+
+        // Add Employee
+        document.getElementById('form-add-employee').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('emp-name').value;
+            const role = document.getElementById('emp-role').value;
+            const salary = document.getElementById('emp-salary').value;
+
+            const newId = store.employees.length > 0 ? Math.max(...store.employees.map(e => e.id)) + 1 : 1;
+            
+            store.employees.push({ id: newId, name, role, salary });
+            
+            showToast(`Employé ${name} ajouté`);
+            
+            renderEmployees();
+            renderDashboard();
+            closeModal('addEmployee');
+            e.target.reset();
+        });
+
+        function deleteEmployee(id) {
+            if(confirm("Êtes-vous sûr de vouloir supprimer cet employé ?")) {
+                store.employees = store.employees.filter(e => e.id !== id);
+                renderEmployees();
+                renderDashboard();
+            }
+        }
+
+        // Add Bonus
+        document.getElementById('form-add-bonus').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const empId = document.getElementById('bonus-emp-select').value;
+            const reason = document.getElementById('bonus-reason').value;
+            const amount = document.getElementById('bonus-amount').value;
+
+            if (!empId) return;
+
+            const newId = store.bonuses.length > 0 ? Math.max(...store.bonuses.map(b => b.id)) + 1 : 1;
+            const date = new Date().toISOString().split('T')[0];
+
+            store.bonuses.push({ id: newId, empId: parseInt(empId), reason, amount, date });
+            
+            const empName = store.employees.find(e => e.id == empId).name;
+            showToast(`Prime ajoutée pour ${empName}`);
+            
+            renderBonuses();
+            closeModal('addBonus');
+            e.target.reset();
+        });
+
+        function deleteBonus(id) {
+            if(confirm("Annuler cette prime ?")) {
+                store.bonuses = store.bonuses.filter(b => b.id !== id);
+                renderBonuses();
+            }
+        }
+
+        // Generate Payslip (The Core Feature)
+        function generatePayslip(empId) {
+            const emp = store.employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            // Calculate Bonuses for this employee
+            const empBonuses = store.bonuses.filter(b => b.empId === empId);
+            const totalBonus = empBonuses.reduce((sum, b) => sum + Number(b.amount), 0);
+
+            // Calculate Deductions (Simulated: ~22% social charges)
+            const grossSalary = Number(emp.salary) + totalBonus;
+            const deductionRate = 0.22;
+            const deductions = grossSalary * deductionRate;
+            const netSalary = grossSalary - deductions;
+
+            // Build HTML
+            const html = `
+                <div class="payslip-header">
+                    <h2>ALEXSTAFF</h2>
+                    <p>Bulletin de Paie - Janvier 2026</p>
+                </div>
+                <div style="margin-bottom: 20px; border: 1px solid #eee; padding: 10px; background: #f9f9f9;">
+                    <strong>Employé :</strong> ${emp.name} <br>
+                    <strong>Poste :</strong> ${emp.role} <br>
+                    <strong>ID :</strong> #${emp.id}
+                </div>
+                
+                <div class="payslip-row">
+                    <span>Salaire de Base</span>
+                    <span>${Number(emp.salary).toFixed(2)} €</span>
+                </div>
+                
+                <div style="margin: 10px 0; border-top: 1px dashed #ccc; padding-top: 10px;">
+                    <strong>Primes et Ajouts</strong>
+                    ${empBonuses.map(b => `
+                        <div class="payslip-row" style="color: green; font-size: 0.9em; margin-left: 20px;">
+                            <span>${b.reason}</span>
+                            <span>+${Number(b.amount).toFixed(2)} €</span>
+                        </div>
+                    `).join('')}
+                    <div class="payslip-row" style="font-weight: bold; margin-left: 20px;">
+                        <span>Total Primes</span>
+                        <span>+${totalBonus.toFixed(2)} €</span>
+                    </div>
+                </div>
+
+                <div class="payslip-row">
+                    <span>Salaire Brut</span>
+                    <span>${grossSalary.toFixed(2)} €</span>
+                </div>
+
+                <div class="payslip-row" style="color: var(--danger);">
+                    <span>Cotisations Sociales (Est. 22%)</span>
+                    <span>-${deductions.toFixed(2)} €</span>
+                </div>
+
+                <div class="payslip-row total">
+                    <span>Salaire Net à Payer</span>
+                    <span style="font-size: 1.4em; color: var(--primary);">${netSalary.toFixed(2)} €</span>
+                </div>
+
+                <div class="payslip-footer">
+                    <p>Document généré par AlexStaff - Module Paie v1.0</p>
+                </div>
+            `;
+
+            document.getElementById('payslip-content').innerHTML = html;
+            openModal('payslip');
+        }
+
+        // --- 5. UI Helpers ---
+        function openModal(id) {
+            document.getElementById(`modal-${id}`).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(`modal-${id}`).style.display = 'none';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>
